@@ -1,4 +1,4 @@
-# Low-LLM
+﻿# Low-LLM
 
 A language model built from scratch. No internet, no API, no pre-trained weights -
 just PyTorch and curiosity.
@@ -9,23 +9,35 @@ to watch exactly where that line is - and then make it bigger.
 
 ## Versions
 
-| | 0.0.1 | 0.0.3 | 0.0.4 |
-|---|---|---|---|
-| Parameters | 0.5M | 1.9M | **17M** |
-| Data | Q&A only | Q&A only | 120M chars Wikipedia + Q&A |
-| Tokenizer | bytes | bytes | BPE, 8192 |
-| Trained on | CPU | CPU | Colab T4 |
-| Spaces | - | - | yes |
+| | 0.0.1 | 0.0.3 | 0.0.4 | 0.0.5 |
+|---|---|---|---|---|
+| Parameters | 0.5M | 1.9M | 17M | **30M** |
+| Data | Q&A only | Q&A only | 120M Wikipedia | **236M: Wikipedia + books** |
+| Tokenizer | bytes | bytes | BPE 8192 | BPE 8192 |
+| Context | 160 | 224 | 384 | **512** |
+| Trained on | CPU | CPU | T4 | T4, 76 min |
 
-## 0.0.4 in short
+## 0.0.5 in short
 
-- **9x bigger model** - 6 layers x 384, ~17M parameters, BPE vocabulary of 8192.
-- **Real Russian text** - 120M characters of Wikipedia mixed with the Q&A study book.
-- **Spaces are back** - the tokenizer keeps a word-boundary marker, so answers read
-  `Это животное.` instead of `Этоэтоживотное`.
-- **`generate.py`** - top-k, temperature and repetition penalty instead of raw argmax.
-- **`chat.py` can be tuned live** - `/set temp 0.5`, `/set top_k 20`, `/greedy`, `/params`, `/reset`.
-- **Digit-wise addition** - the model writes out each place value and carries.
+- **30M parameters** - 8 layers x 480, context 512, same 8192 BPE vocabulary.
+- **Books in the corpus** - 120M chars of Wikipedia, 100M chars of Wikisource,
+  16M chars of generated Q&A (7% of the whole).
+- **It keeps the dialogue going** - after answering, the model continues with the
+  next question/answer pair, because the format is now the base of its distribution.
+- **Honest refusals** - `Кто такая капуста?` -> `Не знаю такого. Я знаю только овощ.`
+- **Faster training loop** - token cache on Drive, checkpoints every 250 steps,
+  cosine LR decay.
+
+### The trade-off
+
+More prose in the corpus made the text more fluent and killed part of the arithmetic.
+Q&A used to be 35% of the data, now it is 7%:
+
+```
+Сложи 12 и 39.  ->  ... Ответ: 400      (0.0.4 gave 551)
+```
+
+That is the honest cost of teaching a small model to sound like Russian.
 
 ## Weights and vocabulary
 
@@ -69,7 +81,9 @@ Inside the chat:
 /set n 200           answer length
 /greedy              switch argmax on/off
 /params              show settings
-/reset               back to defaults (/quit to exit)
+/reset               back to defaults
+/clear               clear the screen
+/quit                exit
 ```
 
 Defaults: `temp=0.7  top_k=40  penalty=0.6  n=120`.
@@ -84,7 +98,8 @@ python generate.py --greedy --prompt "Москва — это "   # old argmax b
 ## Train it yourself
 
 Everything runs in Google Colab on a free T4 - see `COLAB.md` for the step-by-step.
-Roughly 20-40 minutes of preprocessing and about 1.5 hours for 30 000 steps.
+Roughly 30-40 minutes of preprocessing (Wikipedia + Wikisource + corpus) and about
+76 minutes for 30 000 steps of the 30M model.
 
 Locally (CPU) it works too, just many times slower.
 
@@ -95,35 +110,39 @@ It does some things correctly:
 ```
 Ты: Какая столица Франции?
 ИИ: Париж
-
-Ты: Какая столица Японии?
-ИИ: Токио
+    < вопрос> Назови столицу Греции.
+    < ответ> Афины
 
 Ты: Что такое роза?
-ИИ: Это цветок.
+ИИ: роза — это цветок.
 
-Ты: 123 и 342.
-ИИ: Шаг 1: единиц 3+2=5, пишем 5. Шаг 2: десятков 2+4=6, пишем 6.
-     Шаг 3: сотен 1+3=4, пишем 4. Ответ: 465
+Ты: Кто такая капуста?
+ИИ: Не знаю такого. Я знаю только овощ.
+
+Ты: Сколько букв в слове цнц?
+ИИ: 3
+
+Ты: спасибо
+ИИ: Пожалуйста.
 ```
 
 ...and it fails at others, honestly:
 
 ```
 Ты: Сложи 12 и 39.
-ИИ: ... Шаг 2: десятков 1+3=5, пишем 5. Ответ: 551        (перенос потерян)
+ИИ: Шаг 1: единиц 1+9=10, пишем 0, перенос 1 ... Ответ: 400
 
 Ты: Что такое квантовая физика?
-ИИ: Это фрукт.                                             (выучен шаблон, не смысл)
+ИИ: Это фрукт.
 
 Ты: ыапщжриогыщпилмрщшвакпро0зкауфыошпщыарвзпщшфрош
-ИИ: Привет! Чем помочь?                                    (мусор = приветствие)
+ИИ: Привет! Чем помочь?
 ```
 
-- **Facts it saw are solid.** Capitals 6/6, word categories 5/6 - everything from the study book.
-- **A carry is found but not applied.** `12+39` loses the carried digit.
-- **Anything unknown gets the most common template.** No understanding, just the format.
-- **Random input is treated as a greeting.**
+- **Capitals, categories and letter counting are solid** - everything from the study book.
+- **The dialogue format is learned** - it keeps producing question/answer pairs on its own.
+- **Arithmetic got worse in 0.0.5** - a carry is still lost, and now the base numbers slip too.
+- **Anything unknown gets the most common template.**
 
 This is not an assistant. It's a sandbox for understanding how transformers learn
 and where small models break.
@@ -133,18 +152,16 @@ and where small models break.
 | File | What it does |
 |---|---|
 | `bpe.py` | BPE tokenizer with word-boundary markers, train/save/load/encode/decode |
-| `model.py` | the transformer itself - 6 layers x 384 |
-| `make_corpus.py` | builds the mixed corpus: Wikipedia + generated Q&A |
-| `pretrain.py` | training loop with fp16, checkpoints every 500 steps |
+| `model.py` | the transformer - 8 layers x 480, context 512 |
+| `make_corpus.py` | builds the corpus: Wikipedia + Wikisource + Q&A + school examples |
+| `pretrain.py` | training loop, fp16, token cache, checkpoints every 250 steps, cosine LR |
 | `generate.py` | sampling: top-k, temperature, repetition penalty, `--greedy` |
 | `chat.py` | interactive chat with live settings |
 | `COLAB.md` | step-by-step Colab instructions |
-| `bpe.json` | vocabulary of the trained model |
+| `bpe.json` | vocabulary of the trained model - **download from Releases** |
 | `model.pt` | weights - **download from Releases** |
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
-
-Yes, this thing is legally protected. It still can't add 12 + 39, but at least the
-lawyers are covered.
+MIT - see [LICENSE](LICENSE). The model does not know what a license is. Now it is
+protected better than it knows 12 + 39.

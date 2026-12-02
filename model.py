@@ -20,7 +20,7 @@ class Block(nn.Module):
 
 
 class LowLLM(nn.Module):
-    def __init__(self, vocab, n_layer=6, n_head=6, dim=384, seq_len=384):
+    def __init__(self, vocab, n_layer=8, n_head=8, dim=480, seq_len=512):
         super().__init__()
         self.tok = nn.Embedding(vocab, dim)
         self.pos = nn.Embedding(seq_len, dim)
