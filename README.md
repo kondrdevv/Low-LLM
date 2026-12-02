@@ -64,12 +64,6 @@ no partial credit, no re-rolling until it looks good.
 | Three-digit addition | 4 / 30 | 13% |
 | **Total** | **106 / 179** | **59%** |
 
-Reproduce it yourself:
-
-```powershell
-python bench.py
-```
-
 The pattern is simple: the model is excellent at anything it can **recall** and bad at
 anything it has to **compute**. Capitals are memorised facts. Addition needs an
 algorithm, and the algorithm is not there yet.
@@ -221,7 +215,6 @@ Local CPU training works too, just many times slower.
 | `pretrain.py` | training loop — fp16, token cache, checkpoints, cosine LR |
 | `generate.py` | sampling: top-k, temperature, repetition penalty, `--greedy` |
 | `chat.py` | interactive chat with live settings |
-| `bench.py` | runs the 179-question benchmark |
 | `COLAB.md` | step-by-step Colab instructions |
 | `bpe.json` | vocabulary — **download from Releases** |
 | `model.pt` | weights — **download from Releases** |
