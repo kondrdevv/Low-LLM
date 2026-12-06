@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-<img src="logo.png" width="88" alt="Low-LLM">
+<img src="logo.PNG" width="88" alt="Low-LLM">
 
 # Low-LLM
 
