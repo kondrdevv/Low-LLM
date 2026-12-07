@@ -41,11 +41,11 @@ that line is — and then move it.
 
 | | |
 |---|---|
-| Parameters | **98M** — 12 layers × 768, 12 heads (GPT-2 small shape) |
+| Parameters | **30M** — 8 layers × 480, 8 heads |
 | Context | 512 tokens |
 | Tokenizer | BPE, vocab 8192, word-boundary markers |
-| Corpus | ~280M characters: Wikipedia + books + generated Q&A (25%) |
-| Training | 4-6 hours on a free Colab T4 |
+| Corpus | ~236M characters: Wikipedia + Wikisource books + generated Q&A |
+| Training | ~76 minutes on a free Colab T4 (30 000 steps) |
 
 ---
 
@@ -88,14 +88,14 @@ and the rest are honest mistakes.
 
 ## Versions
 
-| | 0.0.1 | 0.0.3 | 0.0.4 | 0.0.5 | 0.0.6 |
-|---|---|---|---|---|---|
-| Parameters | 0.5M | 1.9M | 17M | 30M | **98M** |
-| Shape | - | - | - | 8 × 480 | **12 × 768** |
-| Data | Q&A only | Q&A only | 120M Wikipedia | 236M | **~280M, Q&A 25%** |
-| Tokenizer | bytes | bytes | BPE 8192 | BPE 8192 | BPE 8192 |
-| Context | 160 | 224 | 384 | 512 | **512** |
-| Trained on | CPU | CPU | T4 | T4 | T4 |
+| | 0.0.1 | 0.0.3 | 0.0.4 | 0.0.5 |
+|---|---|---|---|---|
+| Parameters | 0.5M | 1.9M | 17M | **30M** |
+| Shape | - | - | - | **8 × 480** |
+| Data | Q&A only | Q&A only | 120M Wikipedia | **236M** |
+| Tokenizer | bytes | bytes | BPE 8192 | BPE 8192 |
+| Context | 160 | 224 | 384 | **512** |
+| Trained on | CPU | CPU | T4 | T4 |
 
 ### The trade-off
 
