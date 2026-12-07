@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-<img src="logo.PNG" width="88" alt="Low-LLM">
+<img src="logo.png" width="88" alt="Low-LLM">
 
 # Low-LLM
 
@@ -10,7 +10,7 @@ No pretrained weights, no API, no internet — just PyTorch and curiosity.
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/pytorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/license-MIT-8A7C72?style=flat-square)](LICENSE)
-[![Params](https://img.shields.io/badge/params-30M-D97757?style=flat-square)](#model)
+[![Params](https://img.shields.io/badge/params-30M-C44AE6?style=flat-square)](#model)
 [![Telegram](https://img.shields.io/badge/telegram-%40lowllm-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/lowllm)
 
 [Releases](../../releases) · [Benchmark](#benchmark) · [Telegram](https://t.me/lowllm)
@@ -41,11 +41,11 @@ that line is — and then move it.
 
 | | |
 |---|---|
-| Parameters | **30M** — 8 layers × 480, 6 heads |
+| Parameters | **98M** — 12 layers × 768, 12 heads (GPT-2 small shape) |
 | Context | 512 tokens |
 | Tokenizer | BPE, vocab 8192, word-boundary markers |
-| Corpus | 236M characters: Wikipedia + books + generated Q&A |
-| Training | ~76 minutes on a free Colab T4 |
+| Corpus | ~280M characters: Wikipedia + books + generated Q&A (25%) |
+| Training | 4-6 hours on a free Colab T4 |
 
 ---
 
@@ -88,13 +88,14 @@ and the rest are honest mistakes.
 
 ## Versions
 
-| | 0.0.1 | 0.0.3 | 0.0.4 | 0.0.5 |
-|---|---|---|---|---|
-| Parameters | 0.5M | 1.9M | 17M | **30M** |
-| Data | Q&A only | Q&A only | 120M Wikipedia | **236M: Wikipedia + books** |
-| Tokenizer | bytes | bytes | BPE 8192 | BPE 8192 |
-| Context | 160 | 224 | 384 | **512** |
-| Trained on | CPU | CPU | T4 | T4, 76 min |
+| | 0.0.1 | 0.0.3 | 0.0.4 | 0.0.5 | 0.0.6 |
+|---|---|---|---|---|---|
+| Parameters | 0.5M | 1.9M | 17M | 30M | **98M** |
+| Shape | - | - | - | 8 × 480 | **12 × 768** |
+| Data | Q&A only | Q&A only | 120M Wikipedia | 236M | **~280M, Q&A 25%** |
+| Tokenizer | bytes | bytes | BPE 8192 | BPE 8192 | BPE 8192 |
+| Context | 160 | 224 | 384 | 512 | **512** |
+| Trained on | CPU | CPU | T4 | T4 | T4 |
 
 ### The trade-off
 
