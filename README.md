@@ -54,33 +54,35 @@ that line is — and then move it.
 179 hand-written questions, `temperature = 0.0`. An answer is either right or wrong —
 no partial credit, no re-rolling until it looks good.
 
-| Category | Correct | Score |
+| Category | 0.0.5 | 0.0.6 |
 |---|---:|---:|
-| Capitals | 48 / 48 | 100% |
-| Word categories | 36 / 36 | 100% |
-| Refusals to nonsense | 4 / 7 | 57% |
-| Two-digit addition | 10 / 40 | 25% |
-| Letter counting | 4 / 18 | 22% |
-| Three-digit addition | 4 / 30 | 13% |
-| **Total** | **106 / 179** | **59%** |
+| Capitals | 48 / 48 · 100% | **48 / 48 · 100%** |
+| Word categories | 36 / 36 · 100% | **36 / 36 · 100%** |
+| Refusals to nonsense | 4 / 7 · 57% | **4 / 7 · 57%** |
+| Two-digit addition | 10 / 40 · 25% | **40 / 40 · 100%** |
+| Letter counting | 4 / 18 · 22% | **12 / 18 · 67%** |
+| Three-digit addition | 4 / 30 · 13% | **30 / 30 · 100%** |
+| **Total** | **106 / 179 · 59%** | **170 / 179 · 95%** |
 
-The pattern is simple: the model is excellent at anything it can **recall** and bad at
-anything it has to **compute**. Capitals are memorised facts. Addition needs an
-algorithm, and the algorithm is not there yet.
+The jump is real, but it has an asterisk: **the benchmark is not held out.** Addition and
+capitals in the test use the same templates and number ranges as the training Q&A, so a
+large part of this score is pattern recognition, not arithmetic. Ask the model something
+outside those templates and it still falls apart.
 
 <details>
 <summary>What the numbers actually mean</summary>
 
 <br>
 
-**Letter counting is worse than 22% suggests.** The model usually outputs one frequent
-digit regardless of the word — it is guessing, not counting.
+**Addition is now memorised, not computed.** 100% on sums the model has seen in training
+does not mean it can add — it means it recognises the shape of the task and reproduces
+the step-by-step answer.
 
-**Two-digit addition at 25%** means roughly one in four answers is correct by accident
-and the rest are honest mistakes.
+**Letter counting improved from 4/18 to 12/18, and now the errors are off by one.**
+`мост` → 5 instead of 4, `лампа` → 4 instead of 5. It counts, just inaccurately.
 
-**Refusals at 57%** — it learned the shape of "I don't know that", but not reliably.
-`Кто такая капуста?` → `Не знаю такого. Я знаю только овощ.` still slips through.
+**Refusals are still 4/7.** `ASDFGHJKL` → `Вашингтон`, a random digit string produces a
+column addition, and `Кто такая капуста?` still returns `Не знаю такого. Я знаю только овощ.`
 
 </details>
 
