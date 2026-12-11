@@ -27,8 +27,7 @@ LINE = "\x1b[38;5;238m"
 CKPT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 tok = BPE.load(f"{CKPT}/bpe.json")
 ck = torch.load(f"{CKPT}/model.pt", map_location="cpu")
-model = LowLLM(len(tok.vocab)).eval()
-model.load_state_dict(ck["state_dict"])
+model = LowLLM.from_checkpoint(ck).eval()
 
 DEFAULTS = {"temp": 0.7, "top_k": 40, "penalty": 0.6, "n": 120, "greedy": False}
 cfg = dict(DEFAULTS)
@@ -52,7 +51,7 @@ def hr(ch="─"):
 def banner():
     os.system("cls")
     print()
-    print(f"  {ACC}{B}◐  Low-LLM{R}  {FAINT}v0.0.5{R}")
+    print(f"  {ACC}{B}◐  Low-LLM{R}  {FAINT}v0.0.6{R}")
     print(f"  {FAINT}step {ck.get('step', '?')} · {model.count_params():,} params · offline{R}")
     print(f"  {FAINT}разработано Kondr · {ACC2}github.com/kondrdevv{R}")
     print()
@@ -76,7 +75,7 @@ def stream_answer(prompt, delay=0.018):
     start = len(ids)
     shown = 0
     for _ in range(cfg["n"]):
-        logits = model(torch.tensor([ids[-384:]]))[0, -1].clone()
+        logits = model(torch.tensor([ids[-model.seq_len:]]))[0, -1].clone()
         if cfg["greedy"]:
             nxt = int(logits.argmax())
         else:
