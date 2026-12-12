@@ -10,7 +10,7 @@ No pretrained weights, no API, no internet — just PyTorch and curiosity.
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/pytorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/license-MIT-8A7C72?style=flat-square)](LICENSE)
-[![Params](https://img.shields.io/badge/params-30M-C44AE6?style=flat-square)](#model)
+[![Params](https://img.shields.io/badge/params-98M-C44AE6?style=flat-square)](#model)
 [![Telegram](https://img.shields.io/badge/telegram-%40lowllm-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/lowllm)
 
 [Releases](../../releases) · [Benchmark](#benchmark) · [Telegram](https://t.me/lowllm)
