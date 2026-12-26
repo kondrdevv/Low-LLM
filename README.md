@@ -14,7 +14,7 @@ No pretrained weights, no API, no internet — just PyTorch, a 24.6B-character c
 [![Params](https://img.shields.io/badge/params-350.8M-C44AE6?style=flat-square)](#model)
 [![Telegram](https://img.shields.io/badge/telegram-%40lowllm-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/lowllm)
 
-[Releases](../../releases) · [Hugging Face](https://huggingface.co/bykondr/Low-LLM-0.1) · [Telegram](https://t.me/lowllm)
+[Releases](../../releases) · [Hugging Face](https://huggingface.co/bykondr/Low-LLM) · [Telegram](https://t.me/lowllm)
 
 </div>
 
@@ -32,7 +32,7 @@ Low-LLM 0.1 is published as the **SFT edition**; the files are not interchangeab
 
 | What you want to do | Required files | Where to get them |
 |---|---|---|
-| GGUF chat **with working `<calc>` / `<date>` tools** (supported) | `lowllm-0.1-sft-f16.gguf` + **`gguf_chat.py`** + **`bpe.py`** + **`calc.py`** + **`bpe.json`** (needs `pip install llama-cpp-python`) | GGUF and `bpe.json` from [Hugging Face](https://huggingface.co/bykondr/Low-LLM-0.1); wrapper, `bpe.py` and `calc.py` from this GitHub repo |
+| GGUF chat **with working `<calc>` / `<date>` tools** (supported) | `lowllm-0.1-sft-f16.gguf` + **`gguf_chat.py`** + **`bpe.py`** + **`calc.py`** + **`bpe.json`** (needs `pip install llama-cpp-python`) | GGUF and `bpe.json` from [Hugging Face](https://huggingface.co/bykondr/Low-LLM); wrapper, `bpe.py` and `calc.py` from this GitHub repo |
 | Raw llama.cpp / Ollama | `lowllm-0.1-sft-f16.gguf` only | loads, but llama.cpp's built-in SPM tokenizer does not match our custom BPE — use `gguf_chat.py` for correct tokenization |
 | PyTorch chat/generation | `chat.py` or `generate.py` + `model.py` + `bpe.py` + **`calc.py`** + **`model_weights_sft.pt`** + **`bpe.json`** | code in this repo; SFT weights and tokenizer published on Hugging Face; `model.pt` and base-only weights are **not** published |
 | Training / export | repo scripts (`pretrain_ddp.py`, `prepare_tokens.py`, `export_gguf.py`, `calc.py`, ...) + checkpoint + `bpe.json` | this repo; checkpoint must be produced locally |
@@ -145,7 +145,7 @@ Training uses random windows from the token array: 7.0B tokens seen is ~99.4% of
 - **`lowllm-0.1-sft-f16.gguf`** — SFT chat model, ~702 MiB (~736 MB), `arch = llama`.
 - Quantized builds (`Q8_0`, `Q4_K_M`) if published.
 
-Download `lowllm-0.1-sft-f16.gguf` and `bpe.json` from Hugging Face: **https://huggingface.co/bykondr/Low-LLM-0.1** into one folder together with `gguf_chat.py`, `bpe.py` and `calc.py` from this repo. Then run (no arguments needed):
+Download `lowllm-0.1-sft-f16.gguf` and `bpe.json` from Hugging Face: **https://huggingface.co/bykondr/Low-LLM** into one folder together with `gguf_chat.py`, `bpe.py` and `calc.py` from this repo. Then run (no arguments needed):
 
 ```powershell
 pip install llama-cpp-python
