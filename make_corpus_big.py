@@ -12,24 +12,36 @@ import random
 import zlib
 from pathlib import Path
 
-from make_corpus import corpus_chat, to_training_text
+from make_corpus import to_training_text
+import qa_gen
 from qa_wiki import wiki_qa_pairs
 
 CHARS_PER_TOKEN = 2.36
 
 
 ARCHAIC = set("ѣіѳѵ")
+# буквы, характерные для украинского/белорусского/сербского, — языковые примеси FineWeb-2 RU
+NON_RUS = set("їєґўђћџ")
 
 
 def keep_paragraph(p, min_len, max_len):
     if not (min_len <= len(p) <= max_len):
         return False
-    if any(ch in ARCHAIC for ch in p):
+    low = p.lower()
+    if any(ch in ARCHAIC or ch in NON_RUS for ch in low):
         return False
     if "http://" in p or "https://" in p:
         return False
     digits = sum(ch.isdigit() for ch in p)
     if digits > len(p) * 0.12:
+        return False
+    letters = cyr = 0
+    for ch in low:
+        if ch.isalpha():
+            letters += 1
+            if "а" <= ch <= "я" or ch == "ё":
+                cyr += 1
+    if not letters or cyr < letters * 0.8:
         return False
     return True
 
@@ -113,9 +125,12 @@ def write_qa(path, chars, rng, chunk_pairs=300, wiki_path=None, wiki_share=0.4):
     written = 0
     wiki_used = 0
     wiki = wiki_qa_pairs(wiki_path) if wiki_path else None
+    if wiki_path:
+        pool = qa_gen.init_words(wiki_path)
+        print(f"qa: word pool {pool:,} words from {Path(wiki_path).name}", flush=True)
     with open(path, "w", encoding="utf-8") as f:
         while written < chars:
-            block = to_training_text(corpus_chat(rng, chunk_pairs))
+            block = to_training_text(qa_gen.corpus_chat(rng, chunk_pairs))
             f.write(block)
             written += len(block)
             if wiki is None:
@@ -181,11 +196,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--inputs", nargs="+", required=True)
     ap.add_argument("--out", default="data")
-    ap.add_argument("--qa-share", type=float, default=0.15)
+    ap.add_argument("--qa-share", type=float, default=0.10)
     ap.add_argument("--max-gb", type=float, default=0.0)
     ap.add_argument("--shard-mb", type=int, default=200)
     ap.add_argument("--max-para", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--hq-inputs", nargs="*", default=None,
+                    help="источники HQ-корпуса для cooldown (Википедия, Викитека)")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -230,6 +247,38 @@ def main():
     print(f"токенов (оценка): {total_chars / CHARS_PER_TOKEN / 1e9:.2f}B", flush=True)
     if total_chars and used:
         print(f"доля Q&A: {used / total_chars:.0%}", flush=True)
+
+    if args.hq_inputs:
+        hq_dir = out_dir / "hq"
+        hq_dir.mkdir(exist_ok=True)
+        hq_shards, hq_prose, _ = write_prose(
+            args.hq_inputs, hq_dir, Dedup(), shard_chars, max_chars, args.max_para
+        )
+        hq_qa_chars = int(hq_prose * args.qa_share / (1 - args.qa_share)) if args.qa_share else 0
+        hq_qa_path = hq_dir / "_qa.txt"
+        hq_rng = random.Random(args.seed + 7)
+        if hq_qa_chars:
+            hq_wiki = next((p for p in args.hq_inputs if "wiki" in str(p).lower()), None)
+            write_qa(hq_qa_path, hq_qa_chars, hq_rng, wiki_path=hq_wiki)
+        hq_final = out_dir / "corpus_hq.txt"
+        if hq_qa_chars:
+            hq_used = interleave(hq_shards, hq_qa_path, hq_qa_chars, hq_prose, hq_final, args.seed + 7)
+        else:
+            hq_used = 0
+            with open(hq_final, "w", encoding="utf-8") as f:
+                for i in hq_rng.sample(range(len(hq_shards)), len(hq_shards)):
+                    f.write(hq_shards[i][0].read_text(encoding="utf-8") + "\n\n")
+        hq_total = hq_prose + hq_used
+        hq_share = (hq_used / hq_total) if hq_total else 0
+        print(
+            f"hq:    {hq_final.stat().st_size / 1e9:.2f} GB на диске, "
+            f"{hq_total / 1e9:.2f}G символов -> {hq_final}, Q&A {hq_share:.0%}",
+            flush=True,
+        )
+        if hq_qa_path.exists():
+            hq_qa_path.unlink()
+        for p, _ in hq_shards:
+            p.unlink()
 
     if qa_path.exists():
         qa_path.unlink()

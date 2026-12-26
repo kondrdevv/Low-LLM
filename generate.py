@@ -6,37 +6,54 @@ import torch
 
 from bpe import BPE
 from model import LowLLM
+from calc import CalcInjector, render
 
 
 def load(ckpt_dir):
-    tok = BPE.load(f"{ckpt_dir}/bpe.json")
-    ck = torch.load(f"{ckpt_dir}/model.pt", map_location="cpu")
-    model = LowLLM.from_checkpoint(ck).eval()
-    return tok, model
+    ckpt_dir = Path(ckpt_dir)
+    tok = BPE.load(ckpt_dir / "bpe.json")
+    for name in ("model_weights_sft.pt", "model_weights.pt", "model.pt"):
+        path = ckpt_dir / name
+        if path.exists():
+            ck = torch.load(path, map_location="cpu")
+            model = LowLLM.from_checkpoint(ck).eval()
+            return tok, model
+    raise SystemExit(f"нет model_weights_sft.pt, model_weights.pt или model.pt в {ckpt_dir}")
 
 
 @torch.no_grad()
-def generate(tok, model, prompt, max_new=120, top_k=40, temp=0.8, penalty=0.6, window=64):
+def generate(tok, model, prompt, max_new=120, top_k=40, temp=0.8, penalty=0.6, window=64, greedy=False):
     ids = tok.encode(prompt)
+    start = len(ids)
+    injector = CalcInjector()
     for _ in range(max_new):
         logits = model(torch.tensor([ids[-model.seq_len:]]))[0, -1].clone()
 
-        if ids:
-            for t, c in Counter(ids[-window:]).items():
-                logits[t] -= penalty * c
+        if greedy:
+            nxt = int(logits.argmax())
+        else:
+            if ids:
+                for t, c in Counter(ids[-window:]).items():
+                    logits[t] -= penalty * c
 
-        logits = logits / temp
-        if top_k:
-            vals, _ = torch.topk(logits, top_k)
-            logits[logits < vals[-1]] = -float("inf")
+            logits = logits / temp
+            if top_k:
+                vals, _ = torch.topk(logits, top_k)
+                logits[logits < vals[-1]] = -float("inf")
 
-        probs = torch.softmax(logits, dim=-1)
-        nxt = int(torch.multinomial(probs, 1))
+            probs = torch.softmax(logits, dim=-1)
+            nxt = int(torch.multinomial(probs, 1))
         ids.append(nxt)
 
-        if nxt in (tok.stoi.get("\n", -1),) and len(ids) - len(prompt) > 400:
+        raw = tok.decode(ids[start:])
+        extra = injector.feed(raw)
+        if extra:
+            ids.extend(tok.encode(extra))
+            continue
+
+        if nxt == tok.stoi.get("\n", -1) and len(ids) - start > 400:
             break
-    return tok.decode(ids)
+    return render(tok.decode(ids))
 
 
 def main():
@@ -53,12 +70,7 @@ def main():
     tok, model = load(args.ckpt)
 
     if args.greedy:
-        ids = tok.encode(args.prompt)
-        for _ in range(args.n):
-            with torch.no_grad():
-                nxt = int(model(torch.tensor([ids[-model.seq_len:]]))[0, -1].argmax())
-            ids.append(nxt)
-        print(tok.decode(ids))
+        print(generate(tok, model, args.prompt, args.n, args.top_k, args.temp, args.penalty, greedy=True))
     else:
         print(generate(tok, model, args.prompt, args.n, args.top_k, args.temp, args.penalty))
 

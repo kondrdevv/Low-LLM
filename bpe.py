@@ -41,9 +41,18 @@ class BPE:
         self.unk = self.stoi.get("<unk>", 0)
 
     @classmethod
-    def train(cls, text, vocab_size=8192, max_words=200_000):
-        counts = Counter(split_words(text[:2_000_000]))
+    def train(cls, text, vocab_size=16384, max_words=80_000, sample_chars=30_000_000, log=None):
+        counts = Counter()
+        chunk = 1_000_000
+        limit = min(len(text), sample_chars)
+        for i in range(0, limit, chunk):
+            counts.update(split_words(text[i:i + chunk]))
         top = [w for w, _ in counts.most_common(max_words)]
+        if log:
+            log(
+                f"bpe: sample {limit / 1e6:.0f}M chars, unique words {len(counts):,}, "
+                f"learning on top {len(top):,} -> vocab {vocab_size}"
+            )
         vocab = list(dict.fromkeys(BASE))
         merges = []
         banned = set()

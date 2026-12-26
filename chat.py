@@ -7,6 +7,7 @@ import torch
 
 from bpe import BPE
 from model import LowLLM
+from calc import CalcInjector, render
 
 try:
     os.system("")
@@ -25,8 +26,18 @@ WHITE = "\x1b[97m"
 LINE = "\x1b[38;5;238m"
 
 CKPT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+
+
+def load_checkpoint(folder):
+    for name in ("model_weights_sft.pt", "model_weights.pt", "model.pt"):
+        path = os.path.join(folder, name)
+        if os.path.exists(path):
+            return torch.load(path, map_location="cpu")
+    raise SystemExit(f"нет model_weights_sft.pt, model_weights.pt или model.pt в {folder}")
+
+
 tok = BPE.load(f"{CKPT}/bpe.json")
-ck = torch.load(f"{CKPT}/model.pt", map_location="cpu")
+ck = load_checkpoint(CKPT)
 model = LowLLM.from_checkpoint(ck).eval()
 
 DEFAULTS = {"temp": 0.7, "top_k": 40, "penalty": 0.6, "n": 120, "greedy": False}
@@ -45,13 +56,13 @@ W = 62
 
 
 def hr(ch="─"):
-    print(f"{LINE}{ch * W}{R}")
+    print(f"{LINE}{ch}{'─' * (W - 1)}{R}")
 
 
 def banner():
     os.system("cls")
     print()
-    print(f"  {ACC}{B}◐  Low-LLM{R}  {FAINT}v0.0.6{R}")
+    print(f"  {ACC}{B}◐  Low-LLM{R}  {FAINT}v0.1{R}")
     print(f"  {FAINT}step {ck.get('step', '?')} · {model.count_params():,} params · offline{R}")
     print(f"  {FAINT}разработано Kondr · {ACC2}github.com/kondrdevv{R}")
     print()
@@ -74,6 +85,7 @@ def stream_answer(prompt, delay=0.018):
     ids = tok.encode(prompt)
     start = len(ids)
     shown = 0
+    injector = CalcInjector()
     for _ in range(cfg["n"]):
         logits = model(torch.tensor([ids[-model.seq_len:]]))[0, -1].clone()
         if cfg["greedy"]:
@@ -86,10 +98,17 @@ def stream_answer(prompt, delay=0.018):
             logits[logits < vals[-1]] = -float("inf")
             nxt = int(torch.multinomial(torch.softmax(logits, dim=-1), 1))
         ids.append(nxt)
+
+        raw = tok.decode(ids[start:])
+        extra = injector.feed(raw)
+        if extra:
+            ids.extend(tok.encode(extra))
+            continue
+
         if tok.itos.get(nxt, "") == "\n":
             break
 
-        text = tok.decode(ids[start:])
+        text = render(raw)
         if len(text) > shown:
             new = text[shown:]
             sys.stdout.write(f"{WHITE}{new}{R}")
@@ -97,7 +116,7 @@ def stream_answer(prompt, delay=0.018):
             shown = len(text)
             time.sleep(delay)
 
-    final = tok.decode(ids[start:]).strip()
+    final = render(tok.decode(ids[start:])).strip()
     if len(final) > shown:
         sys.stdout.write(f"{WHITE}{final[shown:]}{R}")
     print()
